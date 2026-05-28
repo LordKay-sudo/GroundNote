@@ -1,0 +1,306 @@
+# GroundNote
+
+GroundNote is a full-stack, offline-first field intelligence demo built to showcase senior-level product + engineering ownership across:
+
+- multimodal capture (text, image, voice),
+- AI structuring of unstructured field data,
+- resilient offline/online sync,
+- production-minded API and frontend architecture,
+- polished enterprise UX for operations teams.
+
+The project is intentionally designed as a portfolio-grade reference for modern AI-enabled line-of-business applications.
+
+---
+
+## What GroundNote Demonstrates
+
+- **AI-assisted field workflows**: convert raw observations into structured records (title, summary, category, priority, actions).
+- **Multimodal ingestion**: capture from text, image, and audio endpoints.
+- **Offline-first UX**: local outbox + cache in IndexedDB, with idempotent batch sync.
+- **Corporate-grade frontend**: Angular app shell, authenticated routes, dashboard cards, queue visibility, and clean data-dense screens.
+- **Pragmatic backend design**: Spring Boot API with clear service boundaries, DTOs, validation, centralized exception handling, health endpoints, and OpenAPI docs.
+
+---
+
+## Tech Stack
+
+### Backend
+- Java 25
+- Spring Boot 4.0.5
+- Spring AI 2.0.0-M7
+- Spring Data JPA + H2 (in-memory for demo)
+- Spring Actuator
+- Springdoc OpenAPI (Swagger UI)
+- Maven
+
+### Frontend
+- Angular 22.0.0-rc.1 (standalone components)
+- TypeScript 6
+- RxJS
+- Dexie (IndexedDB)
+- Angular Service Worker (PWA support)
+- SCSS design system (tokens + reusable UI primitives)
+
+---
+
+## Monorepo Layout
+
+```text
+groundnote/
+  backend/    # Spring Boot + Spring AI API
+  frontend/   # Angular PWA app
+```
+
+Key frontend modules:
+- `core/services`: API, auth, connectivity, offline store, sync orchestration
+- `features/login`: sign-in flow
+- `features/notes`: dashboard list + note detail
+- `features/capture`: text/photo/voice capture flow
+- `shared/*`: icons, stat cards, empty states
+
+Key backend modules:
+- `api`: REST controllers
+- `service`: orchestration + business logic
+- `ai`: demo and OpenAI-based structuring/transcription implementations
+- `domain/repository`: JPA entities + repositories
+- `dto`: request/response contracts
+- `exception`: global API exception mapping
+
+---
+
+## Architecture Overview
+
+```mermaid
+flowchart LR
+  U[Field User] --> FE[Angular PWA]
+  FE -->|/api via proxy| BE[Spring Boot API]
+  FE --> IDB[(IndexedDB<br/>Dexie outbox + cache)]
+  BE --> DB[(H2 Demo DB)]
+  BE --> AI[AI Structuring Port]
+  AI --> DEMO[Demo Heuristic Service]
+  AI --> OPENAI[OpenAI Service<br/>Spring AI]
+  BE --> MEDIA[(Local Media Storage)]
+```
+
+```mermaid
+flowchart TB
+  subgraph Frontend
+    APP[App Shell + Routes]
+    AUTH[AuthService + AuthGuard]
+    CAP[Capture Feature]
+    NOTES[Notes Dashboard]
+    SYNC[SyncService]
+    STORE[OfflineStoreService]
+    API[GroundNoteApiService]
+  end
+
+  APP --> AUTH
+  APP --> CAP
+  APP --> NOTES
+  CAP --> STORE
+  CAP --> API
+  NOTES --> API
+  NOTES --> STORE
+  SYNC --> STORE
+  SYNC --> API
+```
+
+---
+
+## Runtime Profiles and AI Modes
+
+GroundNote supports two backend AI modes:
+
+1. **`demo` profile (default)**  
+   Uses deterministic heuristics for structuring so the app works without external API keys.
+
+2. **`openai` profile**  
+   Uses Spring AI + OpenAI for richer structuring and audio transcription.
+
+Configuration is in:
+- `backend/src/main/resources/application.yml`
+- `backend/src/main/resources/application-demo.yml`
+
+To run OpenAI mode, set:
+- `OPENAI_API_KEY=<your key>`
+- active profile: `openai`
+
+---
+
+## Prerequisites
+
+- **Java 25**
+- **Maven 3.9+**
+- **Node 22.22.3+**
+- npm (bundled with Node)
+
+---
+
+## Quick Start (Local)
+
+### 1) Backend
+
+```bash
+cd backend
+mvn spring-boot:run -Dspring-boot.run.profiles=demo -Dmaven.test.skip=true
+```
+
+Backend runs on: `http://localhost:8080`
+
+Useful URLs:
+- Swagger UI: `http://localhost:8080/swagger-ui.html`
+- OpenAPI docs: `http://localhost:8080/api-docs`
+- Health: `http://localhost:8080/api/v1/system/health`
+
+### 2) Frontend
+
+```bash
+cd frontend
+npm install
+npm start
+```
+
+Frontend runs on: `http://localhost:4200`
+
+The Angular dev server proxies `/api` to `http://localhost:8080` via `frontend/proxy.conf.json`.
+
+---
+
+## Demo Login Credentials
+
+The frontend includes a demo auth layer (session-backed):
+
+- `admin@groundnote.dev` / `demo1234`
+- `inspector@groundnote.dev` / `demo1234`
+
+Logout always redirects to `/login`.
+
+---
+
+## Core API Endpoints
+
+### Notes
+- `GET /api/v1/notes` - list notes
+- `GET /api/v1/notes/{id}` - get one note
+- `POST /api/v1/notes` - create structured note from raw text
+- `DELETE /api/v1/notes/{id}` - delete note
+
+### AI
+- `POST /api/v1/ai/structure` - preview structure without persisting
+- `POST /api/v1/ai/capture/text`
+- `POST /api/v1/ai/capture/image` (`multipart/form-data`)
+- `POST /api/v1/ai/capture/audio` (`multipart/form-data`)
+
+### Offline Sync
+- `POST /api/v1/sync/batch` - idempotent outbox sync by `clientId`
+
+### System
+- `GET /api/v1/system/health`
+
+---
+
+## Offline-First Design
+
+Frontend stores:
+- **outbox entries** (pending captures),
+- **notes cache** (last known server records),
+
+in IndexedDB via Dexie.  
+When online, sync pushes pending entries in batch and refreshes server-backed notes.
+
+Backend sync behavior is idempotent using client-generated `clientId` values to prevent duplicates on retries.
+
+---
+
+## Offline Capture to Sync Sequence
+
+```mermaid
+sequenceDiagram
+  participant User
+  participant FE as Angular Capture UI
+  participant IDB as IndexedDB Outbox
+  participant SYNC as SyncService
+  participant API as Spring Boot API
+  participant DB as Database
+
+  User->>FE: Capture note (text/image/voice)
+  alt Offline
+    FE->>IDB: enqueue(outbox item, clientId)
+    FE-->>User: "Saved locally"
+  else Online
+    FE->>API: create/capture request
+    API->>DB: persist structured note
+    API-->>FE: created note
+  end
+
+  Note over SYNC,IDB: Connectivity restored or manual sync
+  SYNC->>IDB: list pending outbox
+  SYNC->>API: POST /api/v1/sync/batch
+  API->>DB: upsert by clientId (idempotent)
+  API-->>SYNC: synced + failed clientIds
+  SYNC->>IDB: mark synced / keep failed
+  SYNC->>API: GET /api/v1/notes
+  API-->>SYNC: latest notes
+  SYNC->>IDB: refresh notes cache
+  SYNC-->>User: Updated dashboard + queue
+```
+
+---
+
+## Testing and Quality Gates
+
+### Backend
+```bash
+cd backend
+mvn test -Dspring.profiles.active=demo
+```
+
+### Frontend
+```bash
+cd frontend
+npm run build -- --configuration=production
+```
+
+The production Angular build currently passes with bundle budgets configured in `frontend/angular.json`.
+
+---
+
+## PWA Notes
+
+GroundNote includes:
+- service worker config (`frontend/ngsw-config.json`)
+- web manifest (`frontend/public/manifest.webmanifest`)
+- icons in `frontend/public/icons/`
+
+To test installability behavior, run a production build/serve context (not plain dev mode).
+
+---
+
+## Security and Production Considerations
+
+This repository is a demo and intentionally keeps auth simple.  
+Before production deployment, you should replace demo auth with:
+
+- real identity provider integration (OIDC/SAML),
+- backend-issued JWT/session handling,
+- role-based access checks server-side,
+- secure media storage (object storage + signed URLs),
+- durable database (PostgreSQL + migrations),
+- structured observability and audit trails.
+
+---
+
+## Why This Project Is Portfolio-Relevant
+
+GroundNote is not just CRUD + UI polish. It demonstrates:
+
+- system thinking across product, UX, backend, frontend, and AI integration,
+- reliability under poor connectivity constraints,
+- practical tradeoffs between demo-mode determinism and real model providers,
+- enterprise-friendly UX patterns for operational users.
+
+---
+
+## License
+
+This project is licensed under the MIT License.

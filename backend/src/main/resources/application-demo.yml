@@ -1,0 +1,9 @@
+# Demo profile: no external API calls. Spring AI OpenAI autoconfig needs a placeholder key.
+spring:
+  ai:
+    openai:
+      api-key: demo-not-used
+
+groundnote:
+  ai:
+    provider: demo

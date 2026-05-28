@@ -1,0 +1,138 @@
+<section class="dashboard">
+  <div class="stats">
+    <gn-stat-card
+      label="Total records"
+      [value]="totalCount()"
+      hint="Structured field notes"
+      icon="notes"
+      tone="blue"
+      delay="0ms"
+    />
+    <gn-stat-card
+      label="High priority"
+      [value]="urgentCount()"
+      hint="Urgent & high severity"
+      icon="alert"
+      tone="amber"
+      delay="60ms"
+    />
+    <gn-stat-card
+      label="Pending sync"
+      [value]="pendingCount()"
+      hint="Queued for upload"
+      icon="sync"
+      tone="green"
+      delay="120ms"
+    />
+  </div>
+
+  @if (error()) {
+    <div class="banner banner-warn gn-animate-in" role="status">
+      <gn-icon name="alert" [size]="18" />
+      <span>{{ error() }}</span>
+      <button type="button" class="gn-btn gn-btn-ghost" (click)="reload()">Retry</button>
+    </div>
+  }
+
+  @if (outbox().length) {
+    <section class="outbox-panel gn-card gn-animate-in">
+      <header>
+        <div>
+          <h2>Sync queue</h2>
+          <p>{{ outbox().length }} capture(s) waiting to upload when connected</p>
+        </div>
+        <span class="gn-badge gn-badge-pending">Outbox</span>
+      </header>
+      <div class="outbox-list">
+        @for (item of outbox(); track item.clientId) {
+          <article class="outbox-item">
+            <div class="outbox-meta">
+              <span class="gn-badge gn-badge-pending">{{ item.syncState }}</span>
+              <time>{{ item.capturedAt | date: 'MMM d, y · h:mm a' }}</time>
+            </div>
+            <p>{{ item.rawText }}</p>
+            @if (item.locationLabel) {
+              <span class="loc"><gn-icon name="location" [size]="14" /> {{ item.locationLabel }}</span>
+            }
+            @if (item.lastError) {
+              <span class="err">{{ item.lastError }}</span>
+            }
+          </article>
+        }
+      </div>
+    </section>
+  }
+
+  <div class="toolbar">
+    <div class="filters gn-segmented" role="tablist" aria-label="Filter notes">
+      <button type="button" [class.active]="filter() === 'all'" (click)="setFilter('all')">All</button>
+      <button type="button" [class.active]="filter() === 'urgent'" (click)="setFilter('urgent')">
+        Priority
+      </button>
+      <button type="button" [class.active]="filter() === 'pending'" (click)="setFilter('pending')">
+        Pending
+      </button>
+    </div>
+    <button type="button" class="gn-btn gn-btn-secondary" (click)="reload()" [disabled]="loading()">
+      @if (loading()) {
+        <span class="gn-spinner"></span>
+      } @else {
+        <gn-icon name="sync" [size]="16" />
+      }
+      Refresh
+    </button>
+  </div>
+
+  @if (loading()) {
+    <div class="skeleton-grid">
+      @for (i of [1, 2, 3]; track i) {
+        <div class="skel gn-card">
+          <div class="gn-skeleton" style="height: 14px; width: 40%; margin-bottom: 12px"></div>
+          <div class="gn-skeleton" style="height: 10px; width: 90%; margin-bottom: 8px"></div>
+          <div class="gn-skeleton" style="height: 10px; width: 70%"></div>
+        </div>
+      }
+    </div>
+  } @else if (filteredNotes().length === 0) {
+    <gn-empty-state
+      title="No field notes yet"
+      description="Start capturing observations from the field. Notes sync automatically when you're back online."
+      icon="notes"
+    >
+      <a routerLink="/capture" class="gn-btn gn-btn-primary">
+        <gn-icon name="capture" [size]="16" />
+        Create first capture
+      </a>
+    </gn-empty-state>
+  } @else {
+    <div class="note-grid">
+      @for (note of filteredNotes(); track note.id; let i = $index) {
+        <a
+          [routerLink]="['/notes', note.id]"
+          class="note-card gn-card-interactive gn-animate-in"
+          [style.animation-delay]="i * 40 + 'ms'"
+        >
+          <div class="note-top">
+            <span class="gn-badge gn-badge-neutral">{{ categoryLabel(note.category) }}</span>
+            <span class="gn-badge" [class]="'gn-badge-' + note.syncState.toLowerCase()">
+              {{ note.syncState }}
+            </span>
+          </div>
+          <h2>{{ note.title }}</h2>
+          <p class="excerpt">{{ note.summary }}</p>
+          <div class="note-footer">
+            <span class="priority" [class]="priorityClass(note.priority)">{{ note.priority }}</span>
+            @if (note.locationLabel) {
+              <span class="location">
+                <gn-icon name="location" [size]="14" />
+                {{ note.locationLabel }}
+              </span>
+            }
+            <time>{{ note.capturedAt | date: 'MMM d · h:mm a' }}</time>
+          </div>
+          <gn-icon class="chevron" name="chevron-right" [size]="18" />
+        </a>
+      }
+    </div>
+  }
+</section>

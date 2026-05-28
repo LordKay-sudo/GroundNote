@@ -1,0 +1,103 @@
+@if (!auth.isAuthenticated()) {
+  <router-outlet />
+} @else {
+  <div class="app" [class.sidebar-open]="sidebarOpen()">
+    @if (sidebarOpen()) {
+      <button type="button" class="backdrop" aria-label="Close menu" (click)="closeSidebar()"></button>
+    }
+
+    <aside class="sidebar gn-animate-in">
+      <div class="sidebar-brand">
+        <div class="mark" aria-hidden="true">
+          <gn-icon name="sparkle" [size]="22" />
+        </div>
+        <div>
+          <strong>GroundNote</strong>
+          <span>Field intelligence</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <a routerLink="/notes" routerLinkActive="active" (click)="closeSidebar()">
+          <gn-icon name="notes" [size]="18" />
+          Field notes
+        </a>
+        <a routerLink="/capture" routerLinkActive="active" (click)="closeSidebar()">
+          <gn-icon name="capture" [size]="18" />
+          New capture
+        </a>
+      </nav>
+
+      <div class="sidebar-footer gn-card">
+        <div class="status-row">
+          <span
+            class="gn-status-dot"
+            [class.online]="connectivity.isOnline()"
+            [class.offline]="!connectivity.isOnline()"
+            [class.syncing]="sync.syncing()"
+          ></span>
+          <div>
+            <strong>{{ connectivity.statusLabel() }}</strong>
+            <small>AI: {{ aiProvider() }}</small>
+          </div>
+        </div>
+        @if (pendingCount() > 0) {
+          <p class="pending">{{ pendingCount() }} item(s) awaiting sync</p>
+        }
+        <button
+          type="button"
+          class="gn-btn gn-btn-primary sync-btn"
+          [disabled]="!connectivity.isOnline() || sync.syncing()"
+          (click)="runSync()"
+        >
+          @if (sync.syncing()) {
+            <span class="gn-spinner"></span>
+            Syncing…
+          } @else {
+            <gn-icon name="sync" [size]="16" />
+            Sync now
+          }
+        </button>
+      </div>
+
+      <div class="user-row">
+        <div class="avatar" aria-hidden="true">{{ auth.user()?.initials }}</div>
+        <div class="user-info">
+          <strong>{{ auth.user()?.name }}</strong>
+          <small>{{ auth.user()?.role }}</small>
+        </div>
+        <button type="button" class="logout-btn" title="Sign out" (click)="logout()">
+          <gn-icon name="close" [size]="16" />
+        </button>
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <button type="button" class="gn-btn gn-btn-icon menu-btn" aria-label="Menu" (click)="toggleSidebar()">
+          <gn-icon name="menu" [size]="20" />
+        </button>
+
+        <div class="topbar-title">
+          <h1>{{ pageTitle() }}</h1>
+          <p>Capture, structure, and sync field observations</p>
+        </div>
+
+        <div class="topbar-actions">
+          <span class="conn-pill" [class.offline]="!connectivity.isOnline()">
+            <gn-icon [name]="connectivity.isOnline() ? 'online' : 'offline'" [size]="14" />
+            {{ connectivity.isOnline() ? 'Connected' : 'Offline mode' }}
+          </span>
+          <a routerLink="/capture" class="gn-btn gn-btn-primary hide-mobile">
+            <gn-icon name="capture" [size]="16" />
+            New capture
+          </a>
+        </div>
+      </header>
+
+      <main class="page gn-animate-in">
+        <router-outlet />
+      </main>
+    </div>
+  </div>
+}

@@ -1,0 +1,113 @@
+<div class="login-page">
+  <div class="left-panel" aria-hidden="true">
+    <div class="left-content">
+      <div class="brand-mark">
+        <gn-icon name="sparkle" [size]="28" />
+      </div>
+      <h1>GroundNote</h1>
+      <p class="tagline">Field intelligence, structured by AI</p>
+
+      <ul class="features">
+        <li>
+          <gn-icon name="mic" [size]="18" />
+          Voice, image &amp; text capture
+        </li>
+        <li>
+          <gn-icon name="sparkle" [size]="18" />
+          Instant AI structuring
+        </li>
+        <li>
+          <gn-icon name="sync" [size]="18" />
+          Offline-first sync
+        </li>
+        <li>
+          <gn-icon name="location" [size]="18" />
+          GPS-tagged observations
+        </li>
+      </ul>
+    </div>
+    <p class="legal">© 2026 GroundNote · Enterprise field intelligence</p>
+  </div>
+
+  <div class="right-panel">
+    <div class="form-card gn-animate-in">
+      <header>
+        <div class="mobile-brand">
+          <div class="mobile-mark"><gn-icon name="sparkle" [size]="20" /></div>
+          <strong>GroundNote</strong>
+        </div>
+        <h2>Welcome back</h2>
+        <p>Sign in to your workspace</p>
+      </header>
+
+      <form (ngSubmit)="submit()" novalidate>
+        <div class="field">
+          <label class="gn-label" for="email">Email address</label>
+          <input
+            id="email"
+            class="gn-input"
+            type="email"
+            autocomplete="email"
+            placeholder="you@organisation.com"
+            [(ngModel)]="email"
+            name="email"
+            [disabled]="busy()"
+          />
+        </div>
+
+        <div class="field">
+          <label class="gn-label" for="password">Password</label>
+          <div class="password-wrap">
+            <input
+              id="password"
+              class="gn-input"
+              [type]="showPassword() ? 'text' : 'password'"
+              autocomplete="current-password"
+              placeholder="••••••••"
+              [(ngModel)]="password"
+              name="password"
+              [disabled]="busy()"
+            />
+            <button
+              type="button"
+              class="toggle-pw"
+              [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
+              (click)="togglePassword()"
+            >
+              {{ showPassword() ? 'Hide' : 'Show' }}
+            </button>
+          </div>
+        </div>
+
+        @if (error()) {
+          <div class="error-banner" role="alert">
+            <gn-icon name="alert" [size]="16" />
+            {{ error() }}
+          </div>
+        }
+
+        <button type="submit" class="gn-btn gn-btn-primary submit-btn" [disabled]="busy()">
+          @if (busy()) {
+            <span class="gn-spinner"></span>
+            Signing in…
+          } @else {
+            Sign in
+          }
+        </button>
+      </form>
+
+      <div class="demo-hint">
+        <p>Demo credentials</p>
+        <div class="creds">
+          <button type="button" class="cred-chip" (click)="email = 'admin@groundnote.dev'; password = 'demo1234'">
+            admin@groundnote.dev
+          </button>
+          <button type="button" class="cred-chip" (click)="email = 'inspector@groundnote.dev'; password = 'demo1234'">
+            inspector@groundnote.dev
+          </button>
+          <span class="cred-pw">password: <code>demo1234</code></span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

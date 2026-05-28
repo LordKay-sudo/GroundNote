@@ -1,0 +1,102 @@
+@if (loading()) {
+  <div class="loading gn-card">
+    <span class="gn-spinner"></span>
+    <p>Loading record…</p>
+  </div>
+} @else if (note(); as n) {
+  <article class="detail gn-animate-in">
+    <a routerLink="/notes" class="back">
+      <gn-icon name="chevron-right" [size]="16" />
+      Back to field notes
+    </a>
+
+    <div class="detail-grid">
+      <div class="main gn-card">
+        <header>
+          <div class="badges">
+            <span class="gn-badge gn-badge-neutral">{{ categoryLabel(n.category) }}</span>
+            <span class="gn-badge" [class]="'gn-badge-' + n.syncState.toLowerCase()">{{ n.syncState }}</span>
+            @if (n.aiStructured) {
+              <span class="gn-badge gn-badge-synced">
+                <gn-icon name="sparkle" [size]="12" /> AI structured
+              </span>
+            }
+          </div>
+          <h1>{{ n.title }}</h1>
+          <p class="lede">{{ n.summary }}</p>
+        </header>
+
+        <section class="block">
+          <h2>Raw capture</h2>
+          <pre>{{ n.rawText }}</pre>
+        </section>
+
+        @if (n.actionItems.length) {
+          <section class="block">
+            <h2>Action items</h2>
+            <ul class="checklist">
+              @for (item of n.actionItems; track item) {
+                <li>
+                  <span class="check" aria-hidden="true"></span>
+                  {{ item }}
+                </li>
+              }
+            </ul>
+          </section>
+        }
+      </div>
+
+      <aside class="meta-panel gn-card">
+        <h2>Record metadata</h2>
+        <dl>
+          <div>
+            <dt>Priority</dt>
+            <dd class="priority" [class]="'p-' + n.priority.toLowerCase()">{{ n.priority }}</dd>
+          </div>
+          <div>
+            <dt>Captured</dt>
+            <dd>{{ n.capturedAt | date: 'EEEE, MMM d, y' }}</dd>
+            <dd class="sub">{{ n.capturedAt | date: 'h:mm a' }}</dd>
+          </div>
+          @if (n.locationLabel) {
+            <div>
+              <dt>Location</dt>
+              <dd>
+                <gn-icon name="location" [size]="14" />
+                {{ n.locationLabel }}
+              </dd>
+            </div>
+          }
+          @if (n.latitude != null && n.longitude != null) {
+            <div>
+              <dt>Coordinates</dt>
+              <dd class="mono">{{ n.latitude }}, {{ n.longitude }}</dd>
+            </div>
+          }
+          <div>
+            <dt>Client ID</dt>
+            <dd class="mono">{{ n.clientId }}</dd>
+          </div>
+          @if (n.mediaUrl) {
+            <div>
+              <dt>Attachment</dt>
+              <dd>
+                <a [href]="n.mediaUrl" target="_blank" rel="noopener" class="gn-btn gn-btn-secondary">
+                  View file
+                </a>
+              </dd>
+            </div>
+          }
+        </dl>
+      </aside>
+    </div>
+  </article>
+} @else {
+  <gn-empty-state
+    title="Record not found"
+    description="This note may have been removed or is not available offline."
+    icon="alert"
+  >
+    <a routerLink="/notes" class="gn-btn gn-btn-primary">Return to dashboard</a>
+  </gn-empty-state>
+}

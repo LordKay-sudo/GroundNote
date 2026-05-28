@@ -1,0 +1,24 @@
+{
+  "name": "GroundNote",
+  "short_name": "GroundNote",
+  "description": "Enterprise field notes with AI structuring and offline sync",
+  "theme_color": "#0f2744",
+  "background_color": "#f1f5f9",
+  "display": "standalone",
+  "scope": "/",
+  "start_url": "/",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

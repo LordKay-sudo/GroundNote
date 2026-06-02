@@ -64,7 +64,7 @@
         <div class="avatar" aria-hidden="true">{{ auth.user()?.initials }}</div>
         <div class="user-info">
           <strong>{{ auth.user()?.name }}</strong>
-          <small>{{ auth.user()?.role }}</small>
+          <small>{{ auth.user()?.roleLabel }}</small>
         </div>
         <button type="button" class="logout-btn" title="Sign out" (click)="logout()">
           <gn-icon name="close" [size]="16" />

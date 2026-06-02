@@ -178,6 +178,17 @@
   border: 1px solid var(--gn-border);
 }
 
+.gn-badge-queued,
+.gn-badge-processing {
+  background: #e8f0fe;
+  color: #1a56db;
+}
+
+.gn-badge-completed {
+  background: var(--gn-success-bg);
+  color: var(--gn-success);
+}
+
 /* Segmented control */
 .gn-segmented {
   display: inline-flex;
@@ -260,6 +271,14 @@
 }
 
 /* Spinner */
+.gn-spinner-inline {
+  width: 0.75rem;
+  height: 0.75rem;
+  border-width: 2px;
+  display: inline-block;
+  vertical-align: middle;
+}
+
 .gn-spinner {
   width: 1rem;
   height: 1rem;

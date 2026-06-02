@@ -60,26 +60,39 @@ public class FieldNote {
 
     private Double longitude;
 
-    @Column(length = 512)
+    @Column(name = "media_object_key", length = 512)
+    private String mediaObjectKey;
+
+    @Column(name = "media_url", length = 1024)
     private String mediaUrl;
 
-    @Column(length = 32)
+    @Column(name = "media_type", length = 64)
     private String mediaType;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 16)
+    @Column(name = "sync_state", nullable = false, length = 16)
     private SyncState syncState = SyncState.SYNCED;
 
-    @Column(nullable = false)
+    @Enumerated(EnumType.STRING)
+    @Column(name = "processing_status", nullable = false, length = 16)
+    private ProcessingStatus processingStatus = ProcessingStatus.COMPLETED;
+
+    @Column(name = "processing_error")
+    private String processingError;
+
+    @Column(name = "ai_structured", nullable = false)
     private boolean aiStructured;
 
-    @Column(nullable = false)
+    @Column(name = "created_by")
+    private UUID createdBy;
+
+    @Column(name = "captured_at", nullable = false)
     private Instant capturedAt;
 
-    @Column(nullable = false)
+    @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
-    @Column(nullable = false)
+    @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
     @PrePersist
@@ -185,6 +198,14 @@ public class FieldNote {
         this.longitude = longitude;
     }
 
+    public String getMediaObjectKey() {
+        return mediaObjectKey;
+    }
+
+    public void setMediaObjectKey(String mediaObjectKey) {
+        this.mediaObjectKey = mediaObjectKey;
+    }
+
     public String getMediaUrl() {
         return mediaUrl;
     }
@@ -199,6 +220,30 @@ public class FieldNote {
 
     public void setMediaType(String mediaType) {
         this.mediaType = mediaType;
+    }
+
+    public ProcessingStatus getProcessingStatus() {
+        return processingStatus;
+    }
+
+    public void setProcessingStatus(ProcessingStatus processingStatus) {
+        this.processingStatus = processingStatus;
+    }
+
+    public String getProcessingError() {
+        return processingError;
+    }
+
+    public void setProcessingError(String processingError) {
+        this.processingError = processingError;
+    }
+
+    public UUID getCreatedBy() {
+        return createdBy;
+    }
+
+    public void setCreatedBy(UUID createdBy) {
+        this.createdBy = createdBy;
     }
 
     public SyncState getSyncState() {

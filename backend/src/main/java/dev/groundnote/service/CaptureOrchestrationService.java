@@ -1,15 +1,20 @@
 package dev.groundnote.service;
 
 import dev.groundnote.ai.NoteStructuringPort;
-import dev.groundnote.ai.TranscriptionService;
 import dev.groundnote.domain.FieldNote;
+import dev.groundnote.domain.ProcessingStatus;
 import dev.groundnote.domain.SyncState;
 import dev.groundnote.dto.CreateNoteRequest;
 import dev.groundnote.dto.NoteResponse;
 import dev.groundnote.dto.StructuredNoteResult;
 import dev.groundnote.exception.DuplicateClientIdException;
+import dev.groundnote.messaging.NoteProcessingCoordinator;
+import dev.groundnote.messaging.NoteProcessingMessage;
 import dev.groundnote.repository.FieldNoteRepository;
-import org.springframework.beans.factory.ObjectProvider;
+import dev.groundnote.security.SecurityUtils;
+import dev.groundnote.service.media.MediaStoragePort;
+import dev.groundnote.service.media.MediaValidationService;
+import dev.groundnote.service.media.VirusScanPort;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,7 +22,6 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.time.Instant;
-import java.util.UUID;
 
 @Service
 public class CaptureOrchestrationService {
@@ -25,21 +29,27 @@ public class CaptureOrchestrationService {
     private final FieldNoteRepository repository;
     private final FieldNoteService noteService;
     private final NoteStructuringPort structuringPort;
-    private final MediaStorageService mediaStorage;
-    private final ObjectProvider<TranscriptionService> transcriptionService;
+    private final MediaStoragePort mediaStorage;
+    private final MediaValidationService mediaValidation;
+    private final VirusScanPort virusScanPort;
+    private final NoteProcessingCoordinator processingCoordinator;
 
     public CaptureOrchestrationService(
             FieldNoteRepository repository,
             FieldNoteService noteService,
             NoteStructuringPort structuringPort,
-            MediaStorageService mediaStorage,
-            ObjectProvider<TranscriptionService> transcriptionService
+            MediaStoragePort mediaStorage,
+            MediaValidationService mediaValidation,
+            VirusScanPort virusScanPort,
+            NoteProcessingCoordinator processingCoordinator
     ) {
         this.repository = repository;
         this.noteService = noteService;
         this.structuringPort = structuringPort;
         this.mediaStorage = mediaStorage;
-        this.transcriptionService = transcriptionService;
+        this.mediaValidation = mediaValidation;
+        this.virusScanPort = virusScanPort;
+        this.processingCoordinator = processingCoordinator;
     }
 
     @Transactional
@@ -57,31 +67,32 @@ public class CaptureOrchestrationService {
             MultipartFile image,
             Instant capturedAt
     ) throws IOException {
+        mediaValidation.validate(image);
+        virusScanPort.scan(image);
         ensureUniqueClientId(clientId);
-        MediaStorageService.StoredMedia stored = mediaStorage.store(image);
 
-        StructuredNoteResult structured = structuringPort.structureFromImage(
-                image.getResource(),
-                image.getContentType(),
-                supplementalText,
-                locationLabel
-        );
-
-        CreateNoteRequest request = new CreateNoteRequest(
+        MediaStoragePort.StoredMedia stored = mediaStorage.store(image);
+        FieldNote note = createQueuedStub(
                 clientId,
-                combineText(supplementalText, structured.summary()),
+                supplementalText != null && !supplementalText.isBlank() ? supplementalText : "[Image capture pending structuring]",
                 locationLabel,
                 latitude,
                 longitude,
-                image.getContentType(),
-                capturedAt
+                capturedAt,
+                stored
         );
+        repository.save(note);
 
-        FieldNote note = mapBase(request, structured);
-        note.setMediaUrl(stored.publicUrl());
-        note.setMediaType(stored.contentType());
-        note.setSyncState(SyncState.SYNCED);
-        return NoteResponse.from(repository.save(note));
+        processingCoordinator.enqueue(new NoteProcessingMessage(
+                note.getId(),
+                clientId,
+                "IMAGE",
+                supplementalText,
+                locationLabel,
+                latitude,
+                longitude
+        ));
+        return NoteResponse.from(note);
     }
 
     @Transactional
@@ -93,30 +104,32 @@ public class CaptureOrchestrationService {
             MultipartFile audio,
             Instant capturedAt
     ) throws IOException {
+        mediaValidation.validate(audio);
+        virusScanPort.scan(audio);
         ensureUniqueClientId(clientId);
-        MediaStorageService.StoredMedia stored = mediaStorage.store(audio);
 
-        String transcript = transcriptionService.getIfAvailable() != null
-                ? transcriptionService.getObject().transcribe(audio.getResource())
-                : "[demo] Voice note captured — enable openai profile for transcription.";
-
-        StructuredNoteResult structured = structuringPort.structureFromText(transcript, locationLabel);
-
-        CreateNoteRequest request = new CreateNoteRequest(
+        MediaStoragePort.StoredMedia stored = mediaStorage.store(audio);
+        FieldNote note = createQueuedStub(
                 clientId,
-                transcript,
+                "[Voice capture queued for transcription]",
                 locationLabel,
                 latitude,
                 longitude,
-                audio.getContentType(),
-                capturedAt
+                capturedAt,
+                stored
         );
+        repository.save(note);
 
-        FieldNote note = mapBase(request, structured);
-        note.setMediaUrl(stored.publicUrl());
-        note.setMediaType(stored.contentType());
-        note.setSyncState(SyncState.SYNCED);
-        return NoteResponse.from(repository.save(note));
+        processingCoordinator.enqueue(new NoteProcessingMessage(
+                note.getId(),
+                clientId,
+                "AUDIO",
+                null,
+                locationLabel,
+                latitude,
+                longitude
+        ));
+        return NoteResponse.from(note);
     }
 
     public StructuredNoteResult previewStructure(String rawText, String locationLabel) {
@@ -132,15 +145,31 @@ public class CaptureOrchestrationService {
         return structuringPort.structureFromImage(image, mimeType, supplementalText, locationLabel);
     }
 
-    private FieldNote mapBase(CreateNoteRequest request, StructuredNoteResult structured) {
+    private FieldNote createQueuedStub(
+            String clientId,
+            String rawText,
+            String locationLabel,
+            Double latitude,
+            Double longitude,
+            Instant capturedAt,
+            MediaStoragePort.StoredMedia stored
+    ) {
         FieldNote note = new FieldNote();
-        note.setClientId(request.clientId());
-        note.setRawText(request.rawText());
-        noteService.applyStructured(note, structured);
-        note.setLatitude(request.latitude());
-        note.setLongitude(request.longitude());
-        note.setCapturedAt(request.capturedAt() != null ? request.capturedAt() : Instant.now());
-        note.setAiStructured(true);
+        note.setClientId(clientId);
+        note.setTitle("Processing…");
+        note.setRawText(rawText);
+        note.setSummary("Queued for AI structuring");
+        note.setLocationLabel(locationLabel);
+        note.setLatitude(latitude);
+        note.setLongitude(longitude);
+        note.setMediaObjectKey(stored.objectKey());
+        note.setMediaUrl(stored.publicUrl());
+        note.setMediaType(stored.contentType());
+        note.setCapturedAt(capturedAt != null ? capturedAt : Instant.now());
+        note.setSyncState(SyncState.PENDING);
+        note.setProcessingStatus(ProcessingStatus.QUEUED);
+        note.setAiStructured(false);
+        SecurityUtils.currentUser().ifPresent(user -> note.setCreatedBy(user.getId()));
         return note;
     }
 
@@ -148,12 +177,5 @@ public class CaptureOrchestrationService {
         if (repository.existsByClientId(clientId)) {
             throw new DuplicateClientIdException(clientId);
         }
-    }
-
-    private static String combineText(String supplemental, String summary) {
-        if (supplemental == null || supplemental.isBlank()) {
-            return summary;
-        }
-        return supplemental.strip() + "\n\n" + summary;
     }
 }

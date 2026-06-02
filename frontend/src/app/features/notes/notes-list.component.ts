@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { GnIconComponent } from '../../shared/icons/gn-icon.component';
 import { StatCardComponent } from '../../shared/stat-card/stat-card.component';
@@ -7,7 +7,7 @@ import { EmptyStateComponent } from '../../shared/empty-state/empty-state.compon
 import { ConnectivityService } from '../../core/services/connectivity.service';
 import { OfflineStoreService } from '../../core/services/offline-store.service';
 import { SyncService } from '../../core/services/sync.service';
-import type { NoteResponse, OutboxEntry } from '../../core/models/note.models';
+import type { NoteResponse, OutboxEntry, ProcessingStatus } from '../../core/models/note.models';
 
 @Component({
   selector: 'gn-notes-list',
@@ -16,7 +16,7 @@ import type { NoteResponse, OutboxEntry } from '../../core/models/note.models';
   templateUrl: './notes-list.component.html',
   styleUrl: './notes-list.component.scss',
 })
-export class NotesListComponent implements OnInit {
+export class NotesListComponent implements OnInit, OnDestroy {
   private readonly sync = inject(SyncService);
   private readonly store = inject(OfflineStoreService);
   protected readonly connectivity = inject(ConnectivityService);
@@ -32,6 +32,11 @@ export class NotesListComponent implements OnInit {
     () => this.notes().filter((n) => n.priority === 'URGENT' || n.priority === 'HIGH').length
   );
   pendingCount = computed(() => this.outbox().length);
+  processingCount = computed(
+    () => this.notes().filter((n) => this.isProcessing(n)).length
+  );
+
+  private pollTimer?: ReturnType<typeof setInterval>;
 
   filteredNotes = computed(() => {
     const list = this.notes();
@@ -47,6 +52,15 @@ export class NotesListComponent implements OnInit {
 
   async ngOnInit(): Promise<void> {
     await this.reload();
+    this.pollTimer = setInterval(() => {
+      if (this.processingCount() > 0 && !this.loading()) {
+        void this.reload();
+      }
+    }, 4000);
+  }
+
+  ngOnDestroy(): void {
+    if (this.pollTimer) clearInterval(this.pollTimer);
   }
 
   async reload(): Promise<void> {
@@ -76,5 +90,14 @@ export class NotesListComponent implements OnInit {
 
   categoryLabel(cat: string): string {
     return cat.charAt(0) + cat.slice(1).toLowerCase();
+  }
+
+  isProcessing(note: NoteResponse): boolean {
+    return note.processingStatus === 'QUEUED' || note.processingStatus === 'PROCESSING';
+  }
+
+  processingBadgeClass(status?: ProcessingStatus): string {
+    if (!status || status === 'COMPLETED') return 'gn-badge-neutral';
+    return `gn-badge-${status.toLowerCase()}`;
   }
 }

@@ -9,6 +9,8 @@ export type NotePriority = 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
 
 export type SyncState = 'PENDING' | 'SYNCED' | 'FAILED';
 
+export type ProcessingStatus = 'QUEUED' | 'PROCESSING' | 'COMPLETED' | 'FAILED';
+
 export interface NoteResponse {
   id: string;
   clientId: string;
@@ -24,6 +26,8 @@ export interface NoteResponse {
   mediaUrl?: string;
   mediaType?: string;
   syncState: SyncState;
+  processingStatus?: ProcessingStatus;
+  processingError?: string;
   aiStructured: boolean;
   capturedAt: string;
   createdAt: string;

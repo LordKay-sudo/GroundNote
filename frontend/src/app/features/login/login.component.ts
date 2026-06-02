@@ -1,6 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
+import { HttpErrorResponse } from '@angular/common/http';
 import { AuthService } from '../../core/services/auth.service';
 import { GnIconComponent } from '../../shared/icons/gn-icon.component';
 
@@ -28,14 +29,17 @@ export class LoginComponent {
       return;
     }
     this.busy.set(true);
-    // Simulate network delay for realism
-    await new Promise((r) => setTimeout(r, 600));
-    const ok = this.auth.login(this.email, this.password);
-    this.busy.set(false);
-    if (ok) {
+    try {
+      await this.auth.login(this.email, this.password);
       void this.router.navigate(['/notes']);
-    } else {
-      this.error.set('Invalid email or password.');
+    } catch (err) {
+      if (err instanceof HttpErrorResponse && err.status === 401) {
+        this.error.set('Invalid email or password.');
+      } else {
+        this.error.set('Unable to sign in. Check that the API is running.');
+      }
+    } finally {
+      this.busy.set(false);
     }
   }
 

@@ -15,7 +15,16 @@
         <header>
           <div class="badges">
             <span class="gn-badge gn-badge-neutral">{{ categoryLabel(n.category) }}</span>
-            <span class="gn-badge" [class]="'gn-badge-' + n.syncState.toLowerCase()">{{ n.syncState }}</span>
+            @if (n.processingStatus && n.processingStatus !== 'COMPLETED') {
+              <span class="gn-badge gn-badge-processing">
+                @if (isProcessing()) {
+                  <span class="gn-spinner gn-spinner-inline"></span>
+                }
+                {{ n.processingStatus }}
+              </span>
+            } @else {
+              <span class="gn-badge" [class]="'gn-badge-' + n.syncState.toLowerCase()">{{ n.syncState }}</span>
+            }
             @if (n.aiStructured) {
               <span class="gn-badge gn-badge-synced">
                 <gn-icon name="sparkle" [size]="12" /> AI structured
@@ -24,6 +33,15 @@
           </div>
           <h1>{{ n.title }}</h1>
           <p class="lede">{{ n.summary }}</p>
+          @if (isProcessing()) {
+            <p class="processing-banner" role="status">
+              <span class="gn-spinner"></span>
+              AI is structuring this capture in the background…
+            </p>
+          }
+          @if (n.processingStatus === 'FAILED' && n.processingError) {
+            <p class="processing-error" role="alert">{{ n.processingError }}</p>
+          }
         </header>
 
         <section class="block">

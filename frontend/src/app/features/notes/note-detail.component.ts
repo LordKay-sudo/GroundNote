@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { GnIconComponent } from '../../shared/icons/gn-icon.component';
@@ -15,7 +15,7 @@ import type { NoteResponse } from '../../core/models/note.models';
   templateUrl: './note-detail.component.html',
   styleUrl: './note-detail.component.scss',
 })
-export class NoteDetailComponent implements OnInit {
+export class NoteDetailComponent implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly api = inject(GroundNoteApiService);
   private readonly store = inject(OfflineStoreService);
@@ -23,19 +23,42 @@ export class NoteDetailComponent implements OnInit {
   note = signal<NoteResponse | null>(null);
   loading = signal(true);
 
-  async ngOnInit(): Promise<void> {
-    const id = this.route.snapshot.paramMap.get('id');
-    if (!id) return;
+  private pollTimer?: ReturnType<typeof setInterval>;
+  private noteId: string | null = null;
 
+  async ngOnInit(): Promise<void> {
+    this.noteId = this.route.snapshot.paramMap.get('id');
+    if (!this.noteId) return;
+    await this.loadNote();
+    this.pollTimer = setInterval(() => {
+      const n = this.note();
+      if (n && (n.processingStatus === 'QUEUED' || n.processingStatus === 'PROCESSING')) {
+        void this.loadNote(false);
+      }
+    }, 4000);
+  }
+
+  ngOnDestroy(): void {
+    if (this.pollTimer) clearInterval(this.pollTimer);
+  }
+
+  private async loadNote(showLoading = true): Promise<void> {
+    if (!this.noteId) return;
+    if (showLoading) this.loading.set(true);
     try {
-      const note = await firstValueFrom(this.api.getNote(id));
+      const note = await firstValueFrom(this.api.getNote(this.noteId));
       this.note.set(note);
     } catch {
-      const cached = await this.store.getCached(id);
+      const cached = await this.store.getCached(this.noteId);
       this.note.set(cached ?? null);
     } finally {
-      this.loading.set(false);
+      if (showLoading) this.loading.set(false);
     }
+  }
+
+  isProcessing(): boolean {
+    const status = this.note()?.processingStatus;
+    return status === 'QUEUED' || status === 'PROCESSING';
   }
 
   categoryLabel(cat: string): string {

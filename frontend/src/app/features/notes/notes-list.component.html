@@ -24,6 +24,16 @@
       tone="green"
       delay="120ms"
     />
+    @if (processingCount() > 0) {
+      <gn-stat-card
+        label="AI processing"
+        [value]="processingCount()"
+        hint="Background structuring in progress"
+        icon="sparkle"
+        tone="blue"
+        delay="180ms"
+      />
+    }
   </div>
 
   @if (error()) {
@@ -114,9 +124,18 @@
         >
           <div class="note-top">
             <span class="gn-badge gn-badge-neutral">{{ categoryLabel(note.category) }}</span>
-            <span class="gn-badge" [class]="'gn-badge-' + note.syncState.toLowerCase()">
-              {{ note.syncState }}
-            </span>
+            @if (note.processingStatus && note.processingStatus !== 'COMPLETED') {
+              <span class="gn-badge" [class]="processingBadgeClass(note.processingStatus)">
+                @if (isProcessing(note)) {
+                  <span class="gn-spinner gn-spinner-inline"></span>
+                }
+                {{ note.processingStatus }}
+              </span>
+            } @else {
+              <span class="gn-badge" [class]="'gn-badge-' + note.syncState.toLowerCase()">
+                {{ note.syncState }}
+              </span>
+            }
           </div>
           <h2>{{ note.title }}</h2>
           <p class="excerpt">{{ note.summary }}</p>

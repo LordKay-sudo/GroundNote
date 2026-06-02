@@ -2,7 +2,9 @@ package dev.groundnote.service;
 
 import dev.groundnote.ai.NoteStructuringPort;
 import dev.groundnote.domain.FieldNote;
+import dev.groundnote.domain.ProcessingStatus;
 import dev.groundnote.domain.SyncState;
+import dev.groundnote.security.SecurityUtils;
 import dev.groundnote.dto.CreateNoteRequest;
 import dev.groundnote.dto.NoteResponse;
 import dev.groundnote.dto.StructuredNoteResult;
@@ -54,7 +56,9 @@ public class FieldNoteService {
         );
         FieldNote note = mapNewNote(request, structured);
         note.setSyncState(SyncState.SYNCED);
+        note.setProcessingStatus(ProcessingStatus.COMPLETED);
         note.setAiStructured(true);
+        SecurityUtils.currentUser().ifPresent(user -> note.setCreatedBy(user.getId()));
         return NoteResponse.from(repository.save(note));
     }
 

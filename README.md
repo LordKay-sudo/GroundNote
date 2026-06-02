@@ -276,17 +276,54 @@ To test installability behavior, run a production build/serve context (not plain
 
 ---
 
-## Security and Production Considerations
+## Enterprise stack (auth, Postgres, async, observability, S3)
 
-This repository is a demo and intentionally keeps auth simple.  
-Before production deployment, you should replace demo auth with:
+GroundNote includes an optional **docker** profile with production-oriented building blocks:
 
-- real identity provider integration (OIDC/SAML),
-- backend-issued JWT/session handling,
-- role-based access checks server-side,
-- secure media storage (object storage + signed URLs),
-- durable database (PostgreSQL + migrations),
-- structured observability and audit trails.
+| Capability | Implementation |
+|------------|----------------|
+| Auth + RBAC | JWT login (`POST /api/v1/auth/login`), roles `INSPECTOR`, `SUPERVISOR`, `ADMIN`, Spring Security on `/api/v1/**` |
+| Database | PostgreSQL 16 + Flyway migrations (`backend/src/main/resources/db/migration/`) |
+| Async AI pipeline | RabbitMQ queue + DLQ, `processingStatus` on notes (`QUEUED` → `PROCESSING` → `COMPLETED` / `FAILED`) |
+| Observability | JSON logs with `traceId` (MDC), Prometheus metrics, Grafana datasource provisioning, Sentry DSN hook |
+| Media | Local disk (`local` profile) or MinIO/S3 (`s3` profile), MIME/size validation, virus-scan hook |
+
+### Demo users (seeded at startup)
+
+| Email | Password | Role |
+|-------|----------|------|
+| `admin@groundnote.dev` | `demo1234` | ADMIN |
+| `supervisor@groundnote.dev` | `demo1234` | SUPERVISOR |
+| `inspector@groundnote.dev` | `demo1234` | INSPECTOR |
+
+The Angular app calls the login API and sends `Authorization: Bearer <token>` on subsequent requests.
+
+### Run full stack with Docker
+
+```bash
+docker compose up -d
+cd backend
+set JAVA_HOME=C:\Program Files\Java\jdk-25.0.2
+mvn spring-boot:run -Dspring-boot.run.profiles=demo,docker
+```
+
+Services: Postgres `:5432`, RabbitMQ `:5672` (UI `:15672`), MinIO `:9000`, Prometheus `:9090`, Grafana `:3000`.
+
+### Profiles
+
+- **`demo,local`** (default): H2 in-memory, local media, sync login, RabbitMQ disabled
+- **`demo,docker`**: Postgres, Flyway, RabbitMQ workers, MinIO object storage
+
+```mermaid
+flowchart LR
+  FE[Angular PWA] -->|JWT| API[Spring Boot API]
+  API --> PG[(PostgreSQL)]
+  API --> Q[RabbitMQ]
+  Q --> W[Note processing worker]
+  W --> AI[AI structuring]
+  API --> S3[(MinIO / S3)]
+  API --> PROM[Prometheus]
+```
 
 ---
 

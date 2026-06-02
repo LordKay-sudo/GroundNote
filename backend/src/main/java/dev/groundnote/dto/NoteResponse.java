@@ -3,6 +3,7 @@ package dev.groundnote.dto;
 import dev.groundnote.domain.FieldNote;
 import dev.groundnote.domain.NoteCategory;
 import dev.groundnote.domain.NotePriority;
+import dev.groundnote.domain.ProcessingStatus;
 import dev.groundnote.domain.SyncState;
 
 import java.time.Instant;
@@ -24,6 +25,8 @@ public record NoteResponse(
         String mediaUrl,
         String mediaType,
         SyncState syncState,
+        ProcessingStatus processingStatus,
+        String processingError,
         boolean aiStructured,
         Instant capturedAt,
         Instant createdAt,
@@ -45,6 +48,8 @@ public record NoteResponse(
                 note.getMediaUrl(),
                 note.getMediaType(),
                 note.getSyncState(),
+                note.getProcessingStatus(),
+                note.getProcessingError(),
                 note.isAiStructured(),
                 note.getCapturedAt(),
                 note.getCreatedAt(),

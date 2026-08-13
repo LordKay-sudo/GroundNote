@@ -10,6 +10,14 @@ GroundNote is a full-stack, offline-first field intelligence demo built to showc
 
 The project is intentionally designed as a portfolio-grade reference for modern AI-enabled line-of-business applications.
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Portfolio](https://img.shields.io/badge/portfolio-portfolio.lordkay.com-38bdf8)](https://portfolio.lordkay.com)
+[![Java 21](https://img.shields.io/badge/Java-21-ED8B00?logo=openjdk&logoColor=white)](backend/pom.xml)
+[![Spring Boot](https://img.shields.io/badge/Spring_Boot-3.x-6DB33F?logo=springboot&logoColor=white)](backend/pom.xml)
+[![Angular](https://img.shields.io/badge/Angular-PWA-DD0031?logo=angular&logoColor=white)](frontend/package.json)
+[![PWA](https://img.shields.io/badge/PWA-offline--first-5A0FC8?logo=pwa&logoColor=white)](frontend/ngsw-config.json)
+[![Docker](https://img.shields.io/badge/docker-compose-2496ED?logo=docker&logoColor=white)](docker-compose.yml)
+
 ---
 
 ## What GroundNote Demonstrates

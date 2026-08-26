@@ -1,14 +1,12 @@
 # GroundNote
 
-GroundNote is a full-stack, offline-first field intelligence demo built to showcase senior-level product + engineering ownership across:
+Offline-first field notes app: capture text, photos and voice, structure them with AI and sync when connectivity comes back. Spring Boot API + Angular PWA.
 
-- multimodal capture (text, image, voice),
-- AI structuring of unstructured field data,
-- resilient offline/online sync,
-- production-minded API and frontend architecture,
-- polished enterprise UX for operations teams.
-
-The project is intentionally designed as a portfolio-grade reference for modern AI-enabled line-of-business applications.
+- Multimodal capture (text, image, voice)
+- AI structuring of raw field notes into title, summary, category, priority and actions
+- Offline outbox + IndexedDB cache with idempotent batch sync
+- Spring Boot API with DTOs, validation, Actuator and OpenAPI
+- Angular app shell with auth, dashboard and capture flows
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Portfolio](https://img.shields.io/badge/portfolio-portfolio.lordkay.com-38bdf8)](https://portfolio.lordkay.com)
@@ -20,13 +18,13 @@ The project is intentionally designed as a portfolio-grade reference for modern 
 
 ---
 
-## What GroundNote Demonstrates
+## What it does
 
-- **AI-assisted field workflows**: convert raw observations into structured records (title, summary, category, priority, actions).
-- **Multimodal ingestion**: capture from text, image, and audio endpoints.
-- **Offline-first UX**: local outbox + cache in IndexedDB, with idempotent batch sync.
-- **Corporate-grade frontend**: Angular app shell, authenticated routes, dashboard cards, queue visibility, and clean data-dense screens.
-- **Pragmatic backend design**: Spring Boot API with clear service boundaries, DTOs, validation, centralized exception handling, health endpoints, and OpenAPI docs.
+- **Field capture**: turn raw observations into structured records (title, summary, category, priority, actions).
+- **Multimodal input**: text, image and audio endpoints.
+- **Offline use**: local outbox + cache in IndexedDB, with idempotent batch sync when online.
+- **Frontend**: Angular app shell, authenticated routes, dashboard, queue visibility and note detail.
+- **Backend**: Spring Boot API with service boundaries, DTOs, validation, centralized exception handling, health endpoints and OpenAPI docs.
 
 ---
 
@@ -332,17 +330,6 @@ flowchart LR
   API --> S3[(MinIO / S3)]
   API --> PROM[Prometheus]
 ```
-
----
-
-## Why This Project Is Portfolio-Relevant
-
-GroundNote is not just CRUD + UI polish. It demonstrates:
-
-- system thinking across product, UX, backend, frontend, and AI integration,
-- reliability under poor connectivity constraints,
-- practical tradeoffs between demo-mode determinism and real model providers,
-- enterprise-friendly UX patterns for operational users.
 
 ---
 

@@ -8,11 +8,12 @@ Offline-first field notes app: capture text, photos and voice, structure them wi
 - Spring Boot API with DTOs, validation, Actuator and OpenAPI
 - Angular app shell with auth, dashboard and capture flows
 
+[![CI](https://github.com/LordKay-sudo/GroundNote/actions/workflows/ci.yml/badge.svg)](https://github.com/LordKay-sudo/GroundNote/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Portfolio](https://img.shields.io/badge/portfolio-portfolio.lordkay.com-38bdf8)](https://portfolio.lordkay.com)
-[![Java 21](https://img.shields.io/badge/Java-21-ED8B00?logo=openjdk&logoColor=white)](backend/pom.xml)
-[![Spring Boot](https://img.shields.io/badge/Spring_Boot-3.x-6DB33F?logo=springboot&logoColor=white)](backend/pom.xml)
-[![Angular](https://img.shields.io/badge/Angular-PWA-DD0031?logo=angular&logoColor=white)](frontend/package.json)
+[![Java 25](https://img.shields.io/badge/Java-25-ED8B00?logo=openjdk&logoColor=white)](backend/pom.xml)
+[![Spring Boot](https://img.shields.io/badge/Spring_Boot-4.0-6DB33F?logo=springboot&logoColor=white)](backend/pom.xml)
+[![Angular](https://img.shields.io/badge/Angular-22-DD0031?logo=angular&logoColor=white)](frontend/package.json)
 [![PWA](https://img.shields.io/badge/PWA-offline--first-5A0FC8?logo=pwa&logoColor=white)](frontend/ngsw-config.json)
 [![Docker](https://img.shields.io/badge/docker-compose-2496ED?logo=docker&logoColor=white)](docker-compose.yml)
 
@@ -269,6 +270,8 @@ npm run build -- --configuration=production
 
 The production Angular build currently passes with bundle budgets configured in `frontend/angular.json`.
 
+GitHub Actions runs backend `mvn test` and the frontend production build on pushes and pull requests to `main`.
+
 ---
 
 ## PWA Notes
@@ -335,4 +338,4 @@ flowchart LR
 
 ## License
 
-This project is licensed under the MIT License.
+MIT — see [LICENSE](LICENSE).
